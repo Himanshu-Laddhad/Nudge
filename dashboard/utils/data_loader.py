@@ -77,6 +77,24 @@ def load_budget_results() -> pd.DataFrame:
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
 
 
+def profitable_budget_row(budget_df: pd.DataFrame) -> pd.Series | None:
+    """
+    Showcase row for the dashboard: peak profit among scenarios with positive ROI.
+
+    Preferring profit over raw ROI avoids landing on a tiny budget that is
+    percentage-rich but not the business story (peak contribution margin).
+    """
+    if budget_df.empty or 'expected_roi' not in budget_df.columns:
+        return None
+    profitable = budget_df[budget_df['expected_roi'] > 0].copy()
+    if profitable.empty:
+        return None
+    if {'expected_revenue', 'expected_cost'}.issubset(profitable.columns):
+        profit = profitable['expected_revenue'] - profitable['expected_cost']
+        return profitable.loc[profit.idxmax()]
+    return profitable.loc[profitable['expected_roi'].idxmax()]
+
+
 @st.cache_data
 def load_robustness_results() -> pd.DataFrame:
     p = OUTPUTS / 'robustness_experiment_results.csv'

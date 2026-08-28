@@ -1,0 +1,16 @@
+# Streamlit Community Cloud only — dashboard reads pre-computed outputs/.
+# Do NOT use the full requirements.txt on Cloud: econml / jupyter / xgboost
+# routinely OOM or fail to build on the free tier, and the dashboard never
+# trains those models at runtime.
+#
+# In the Streamlit Cloud app settings:
+#   Main file path:          dashboard/app.py
+#   Requirements file path:  requirements-cloud.txt
+#   Python version:          3.11 or 3.12
+
+streamlit>=1.36
+numpy>=2.0
+pandas>=2.2
+pyarrow>=16
+plotly>=5.22
+scipy>=1.13

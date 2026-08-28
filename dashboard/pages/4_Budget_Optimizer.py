@@ -11,6 +11,7 @@ from dashboard.utils.data_loader import (
     load_cate_scores,
     load_budget_results,
     get_best_cate_col,
+    profitable_budget_row,
 )
 from dashboard.utils.charts import (
     apply_dark_theme,
@@ -71,11 +72,21 @@ st.markdown("---")
 max_budget = int(min(n * cost_per_promo, 150_000))
 step = max(100, round(max_budget / 100 / 100) * 100)
 min_budget = min(step, max_budget)
+
+# Default to the peak-profit positive-ROI scenario from the Phase 5A sweep,
+# not half of max budget (which lands past break-even and shows negative ROI).
+showcase = profitable_budget_row(budget_df)
+if showcase is not None:
+    default_budget = int(round(float(showcase['budget']) / step) * step)
+else:
+    default_budget = min(2_500, max_budget)
+default_budget = int(min(max(default_budget, min_budget), max_budget))
+
 budget = st.slider(
     "Campaign Budget ($)",
     min_value=min_budget,
     max_value=max(max_budget, min_budget + step),
-    value=min(int(max_budget * 0.5), max_budget),
+    value=default_budget,
     step=step,
     format="$%d",
 )

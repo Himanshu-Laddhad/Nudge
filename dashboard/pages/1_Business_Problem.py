@@ -13,6 +13,7 @@ from dashboard.utils.data_loader import (
     load_budget_results,
     best_model_label,
     held_out,
+    profitable_budget_row,
 )
 from dashboard.utils.charts import (
     apply_dark_theme,
@@ -155,12 +156,22 @@ promotion. The naive model targets loyalty, not persuadability.
 </div>
                 """, unsafe_allow_html=True)
 
-# ── Section C: Budget Comparison ($25K scenario) ──────────────────────────────
+# ── Section C: Budget Comparison (peak-profit positive-ROI scenario) ──────────
 st.markdown("---")
-st.markdown("## Budget Comparison — $25,000 Campaign")
-st.markdown("Side-by-side: what happens when you spend the same budget with naive vs CATE targeting.")
 
 budget_df = load_budget_results()
+showcase = profitable_budget_row(budget_df)
+showcase_budget = int(showcase['budget']) if showcase is not None else None
+
+if showcase_budget is not None:
+    st.markdown(f"## Budget Comparison — ${showcase_budget:,.0f} Campaign")
+    st.markdown(
+        "Side-by-side at the **peak-profit** budget among scenarios with positive ROI: "
+        "same spend, naive vs CATE targeting."
+    )
+else:
+    st.markdown("## Budget Comparison")
+    st.markdown("Side-by-side: what happens when you spend the same budget with naive vs CATE targeting.")
 
 col_naive, col_cate = st.columns(2)
 
@@ -170,11 +181,10 @@ with col_naive:
     <h4 style="color:#e74c3c; margin:0 0 1rem 0;">❌ Naive XGB Targeting</h4>
     """, unsafe_allow_html=True)
 
-    if not budget_df.empty and not budget_df[budget_df['budget'] == 25000].empty:
-        r = budget_df[budget_df['budget'] == 25000].iloc[0]
-        st.metric("Customers Targeted", f"{int(r['n_targeted']):,}")
-        st.metric("Expected Lift", f"+{r['naive_lift']:.1f} conversions")
-        st.metric("ROI", f"{r['naive_roi'] * 100:+.1f}%")
+    if showcase is not None:
+        st.metric("Customers Targeted", f"{int(showcase['n_targeted']):,}")
+        st.metric("Expected Lift", f"+{showcase['naive_lift']:.1f} conversions")
+        st.metric("ROI", f"{showcase['naive_roi'] * 100:+.1f}%")
     else:
         st.info("Run the Phase 5A notebook to populate this comparison.")
 
@@ -191,18 +201,17 @@ with col_cate:
     <h4 style="color:#2ecc71; margin:0 0 1rem 0;">✅ {best_model_label()} CATE-Optimal Targeting</h4>
     """, unsafe_allow_html=True)
 
-    if not budget_df.empty and not budget_df[budget_df['budget'] == 25000].empty:
-        r = budget_df[budget_df['budget'] == 25000].iloc[0]
-        st.metric("Customers Targeted", f"{int(r['n_targeted']):,}")
+    if showcase is not None:
+        st.metric("Customers Targeted", f"{int(showcase['n_targeted']):,}")
         st.metric(
             "Expected Lift",
-            f"+{r['expected_lift']:.1f} conversions",
-            delta=f"{r['lift_vs_naive']:+.1f} vs naive",
+            f"+{showcase['expected_lift']:.1f} conversions",
+            delta=f"{showcase['lift_vs_naive']:+.1f} vs naive",
         )
         st.metric(
             "ROI",
-            f"{r['expected_roi'] * 100:+.1f}%",
-            delta=f"{r['roi_vs_naive'] * 100:+.1f} pp vs naive",
+            f"{showcase['expected_roi'] * 100:+.1f}%",
+            delta=f"{showcase['roi_vs_naive'] * 100:+.1f} pp vs naive",
         )
     else:
         st.info("Run the Phase 5A notebook to populate this comparison.")
@@ -214,12 +223,14 @@ with col_cate:
     </div>
     """, unsafe_allow_html=True)
 
-if not budget_df.empty:
+if showcase is not None:
     st.caption(
         "Both columns are scored on the same yardstick: the naive model only "
         "*selects* customers, and the resulting set is then valued using CATE. "
         "Scoring naive selections on P(convert) would compare two different "
-        "quantities and flatter the baseline."
+        "quantities and flatter the baseline. Showcase budget is the peak-profit "
+        "row among scenarios with positive CATE ROI in "
+        "`outputs/budget_optimizer_results.csv`."
     )
 
 # ── Section D: Deadweight Loss Breakdown ──────────────────────────────────────
